@@ -1,0 +1,2171 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ULTRON-AI | Upper-Body BLE Servo Controller</title>
+  <style>
+    /* ==================== DESIGN TOKENS & OFFLINE-READY THEME ==================== */
+    :root {
+      --bg-page: #070d19;
+      --bg-card: #111a2e;
+      --bg-card-alt: #16223a;
+      --bg-inset: #09101f;
+      --border: #1e2d4a;
+      --border-light: #2c4066;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-strong: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.35);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.35);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.35);
+      --red: #ef4444;
+      --red-glow: rgba(239, 68, 68, 0.45);
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      outline: none;
+      color: inherit;
+      background: transparent;
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    button:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== TOP HEADER BAR (COMPACT MOBILE-FIRST) ==================== */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(17, 26, 46, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 8px;
+    }
+
+    .top-bar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #06b6d4, #1d4ed8);
+      box-shadow: 0 0 12px var(--cyan-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-title span {
+      color: var(--cyan);
+    }
+
+    .brand-sub {
+      display: none;
+      font-size: 10px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-light);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex-shrink: 0;
+    }
+
+    .status-pill.live {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+    .status-pill.live .status-dot {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .status-pill.demo {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+    .status-pill.demo .status-dot {
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+
+    .btn {
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-ghost {
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-light);
+      color: var(--cyan);
+    }
+    .btn-ghost:hover {
+      background: #1d2d4e;
+    }
+
+    .btn-demo-on {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid var(--amber);
+      color: #fde68a;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #06b6d4, #2563eb);
+      color: #fff;
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-connected {
+      background: var(--emerald);
+      color: #022c22;
+      box-shadow: 0 0 12px var(--emerald-glow);
+    }
+
+    /* ==================== CONTAINER & BANNERS ==================== */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 6px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .estop-banner {
+      background: rgba(220, 38, 38, 0.2);
+      border: 1.5px solid var(--red);
+      border-radius: 11px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 0 16px var(--red-glow);
+    }
+
+    .estop-banner-text {
+      font-size: 11px;
+      color: #fecaca;
+      line-height: 1.3;
+    }
+
+    .estop-banner-text strong {
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-resume {
+      background: #fff;
+      color: #b91c1c;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    /* ==================== MAIN DASHBOARD GRID ==================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      align-items: start;
+    }
+
+    /* On phones: 2D visualizer + quick actions sit side-by-side so everything fits on 1 screen */
+    .left-col {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .card-label {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .tx-badge {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 1.5px 5px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 86px;
+    }
+
+    /* ==================== UPPER-BODY 2D SVG VISUALIZER ==================== */
+    .viz-box {
+      background: radial-gradient(circle at 50% 42%, #132240 0%, var(--bg-inset) 82%);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      position: relative;
+      overflow: hidden;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .viz-svg {
+      width: 100%;
+      height: 112px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .viz-anim {
+      will-change: transform;
+    }
+
+    .viz-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      color: var(--text-muted);
+    }
+
+    .mode-chip {
+      padding: 1.5px 5px;
+      border-radius: 5px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 8.5px;
+      white-space: nowrap;
+    }
+
+    .mode-chip.active-cyan {
+      background: rgba(6, 182, 212, 0.22);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+
+    .mode-chip.active-amber {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    /* ==================== QUICK ACTIONS & MACROS ==================== */
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+
+    .macro-btn {
+      padding: 5px 4px;
+      border-radius: 8px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-light);
+      color: var(--text-main);
+      font-size: 10.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 30px;
+    }
+    .macro-btn:hover { background: #1d2c4a; }
+
+    .macro-btn.active-cyan {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+
+    .macro-btn.active-amber {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: #fef3c7;
+      box-shadow: 0 0 12px var(--amber-glow);
+    }
+
+    .smooth-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 4px 7px;
+      border-radius: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      margin-bottom: 5px;
+    }
+
+    .smooth-info strong {
+      display: block;
+      font-size: 10px;
+      color: var(--text-main);
+    }
+    .smooth-info span {
+      display: none;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: 0.2s;
+    }
+    .switch input:checked + .switch-track {
+      background: var(--cyan-strong);
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+    .switch input:checked + .switch-track::before {
+      transform: translateX(14px);
+    }
+
+    .btn-estop {
+      width: 100%;
+      padding: 6px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      border: 1.5px solid rgba(248, 113, 113, 0.75);
+      box-shadow: 0 0 12px var(--red-glow);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 32px;
+    }
+    .btn-estop:hover { filter: brightness(1.08); }
+
+    .kbd-hint {
+      display: none;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 8px;
+      font-family: var(--font-mono);
+    }
+
+    /* ==================== SERVO CONTROL CARDS (ALL 4 FIT ON 1 PHONE SCREEN) ==================== */
+    .servo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+
+    .servo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 5px 9px 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.2s ease;
+    }
+
+    .servo-card.heavy {
+      border-color: rgba(245, 158, 11, 0.42);
+    }
+
+    .servo-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .servo-title-line {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+      min-width: 0;
+    }
+
+    .servo-name {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .servo-badge {
+      display: inline-block;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    .servo-badge.amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+
+    .angle-readout {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--cyan);
+      line-height: 1;
+      text-align: right;
+      min-width: 44px;
+    }
+
+    .servo-card.heavy .angle-readout {
+      color: var(--amber);
+    }
+
+    /* Comfortable Thumb-Friendly Range Slider (Balanced Size) */
+    .slider-wrap {
+      padding: 3px 0;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="range"].servo-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-light);
+      outline: none;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    input[type="range"].servo-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid var(--cyan-strong);
+      box-shadow: 0 0 10px var(--cyan-glow);
+      transition: transform 0.08s ease;
+    }
+
+    input[type="range"].servo-slider.amber-slider::-webkit-slider-thumb {
+      border-color: var(--amber);
+      box-shadow: 0 0 10px var(--amber-glow);
+    }
+
+    input[type="range"].servo-slider:active::-webkit-slider-thumb {
+      transform: scale(1.16);
+    }
+
+    input[type="range"].servo-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 3px solid var(--cyan-strong);
+      box-shadow: 0 0 10px var(--cyan-glow);
+    }
+
+    /* Single Compact Row for Presets & Fine Nudges */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 0.72fr 1fr 1fr 1fr 0.72fr;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      padding: 4px 2px;
+      min-height: 27px;
+      border-radius: 6px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border-light);
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+    .mini-btn:hover {
+      background: #1f2e4d;
+      border-color: var(--cyan);
+      color: #fff;
+    }
+
+    .nudge-btn {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+
+    /* ==================== COLLAPSIBLE BLE LOG ==================== */
+    .log-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .log-toggle {
+      width: 100%;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .log-body {
+      border-top: 1px solid var(--border);
+      background: var(--bg-inset);
+      padding: 8px 10px;
+      max-height: 110px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    /* ==================== TOAST NOTIFICATIONS ==================== */
+    .toast-wrap {
+      position: fixed;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      width: 92%;
+      max-width: 390px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(15, 23, 42, 0.96);
+      color: #e0f2fe;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.success { border-color: rgba(16, 185, 129, 0.6); background: rgba(2, 44, 34, 0.96); color: #d1fae5; }
+    .toast.warn    { border-color: rgba(245, 158, 11, 0.6); background: rgba(69, 26, 3, 0.96); color: #fef3c7; }
+    .toast.error   { border-color: rgba(239, 68, 68, 0.65); background: rgba(69, 10, 10, 0.96); color: #fee2e2; }
+
+    /* ==================== ESP32 CODE MODAL ==================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 23, 0.86);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .modal-head p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .info-box {
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .info-box strong {
+      color: var(--cyan);
+    }
+
+    .pin-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      background: var(--bg-inset);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .pin-table th, .pin-table td {
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pin-table th {
+      background: var(--bg-card-alt);
+      color: var(--text-muted);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+
+    .pin-table code {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .code-filename {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .code-pre {
+      margin: 0;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: #a5f3fc;
+      overflow-x: auto;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* ==================== TABLET & DESKTOP ENHANCEMENTS ==================== */
+    @media (min-width: 860px) {
+      .top-bar { padding: 10px 16px; }
+      .brand-icon { width: 36px; height: 36px; border-radius: 11px; }
+      .brand-title { font-size: 15px; }
+      .brand-sub { display: block; }
+      .status-pill { padding: 5px 11px; font-size: 11px; }
+      .btn { padding: 8px 13px; font-size: 12px; border-radius: 11px; }
+      .container { padding: 14px; gap: 14px; }
+      .dashboard-grid { grid-template-columns: 350px 1fr; gap: 14px; }
+      .left-col { display: flex; flex-direction: column; gap: 14px; }
+      .right-col { gap: 14px; }
+      .card { padding: 14px; border-radius: 16px; }
+      .card-label { font-size: 11px; }
+      .tx-badge { font-size: 11px; max-width: none; padding: 3px 8px; }
+      .viz-svg { height: 220px; }
+      .viz-footer { font-size: 11px; margin-top: 8px; }
+      .macro-btn { padding: 10px 8px; font-size: 12px; min-height: 38px; }
+      .smooth-info strong { font-size: 12px; }
+      .smooth-info span { display: block; }
+      .btn-estop { padding: 12px; font-size: 13px; min-height: 44px; }
+      .kbd-hint { display: block; }
+      .servo-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .servo-card { padding: 14px; gap: 10px; border-radius: 16px; }
+      .servo-name { font-size: 14.5px; }
+      .servo-badge { font-size: 10px; }
+      .angle-readout { font-size: 22px; }
+      .mini-btn { min-height: 34px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP HEADER BAR ==================== -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="7" width="16" height="12" rx="3" />
+            <path d="M12 7V3" />
+            <circle cx="9" cy="13" r="1.4" fill="#fff" />
+            <circle cx="15" cy="13" r="1.4" fill="#fff" />
+            <path d="M9.5 16.5h5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">ULTRON-AI <span>UPPER</span></div>
+          <div class="brand-sub">ESP32 BLE • 4-CH SERVO DECK</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="statusPill" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusText">OFFLINE</span>
+        </div>
+        <button id="btnOpenCode" type="button" class="btn btn-ghost" title="View ESP32 Code & Wiring">&lt;/&gt;</button>
+        <button id="btnDemo" type="button" class="btn btn-ghost">Demo</button>
+        <button id="btnBle" type="button" class="btn btn-primary">Connect</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <!-- ==================== MAIN CONTROLLER CONTAINER ==================== -->
+  <main class="container">
+
+    <!-- Emergency Stop Active Banner -->
+    <div id="estopBanner" class="estop-banner hidden">
+      <div class="estop-banner-text">
+        <strong>Emergency Stop Active</strong> — All 4 servos detached on ESP32. Tap Resume to re-enable.
+      </div>
+      <button id="btnResume" type="button" class="btn-resume">Resume</button>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <div class="dashboard-grid">
+
+      <!-- TOP COCKPIT (SIDE-BY-SIDE ON PHONE, LEFT STACK ON DESKTOP) -->
+      <div class="left-col">
+
+        <!-- Compact Live Upper-Body 2D SVG Visualizer -->
+        <section class="card">
+          <div class="card-header">
+            <span class="card-label">2D Robot View</span>
+            <span id="txBadge" class="tx-badge">TX: READY</span>
+          </div>
+
+          <div class="viz-box">
+            <!-- Balanced viewBox fits full torso, rotating head, and 0°–180° elbow/wrist/palm wave with zero clipping -->
+            <svg class="viz-svg" viewBox="42 2 228 192" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="gridPat" width="18" height="18" patternUnits="userSpaceOnUse">
+                  <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#1e293b" stroke-width="0.7" />
+                </pattern>
+              </defs>
+              <rect x="42" y="2" width="228" height="192" fill="url(#gridPat)" opacity="0.45" />
+
+              <!-- Head Rotation Arc Indicator -->
+              <path d="M 96 32 A 42 42 0 0 1 174 32" stroke="#334155" stroke-width="2" stroke-dasharray="3 3" />
+              <circle id="svgHeadDot" cx="135" cy="18" r="3.8" fill="#38bdf8" />
+              <text id="svgHeadAngle" x="135" y="13" text-anchor="middle" fill="#38bdf8" font-size="8.5" font-family="monospace" font-weight="700">HEAD 90°</text>
+
+              <!-- Neck -->
+              <rect x="128" y="66" width="14" height="13" rx="3" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+
+              <!-- Rotating Head Group (S1: MG90S) -->
+              <g id="svgHeadGroup" class="viz-anim" transform="translate(0,0)">
+                <rect x="108" y="28" width="54" height="40" rx="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" />
+                <rect id="svgVisor" x="116" y="40" width="38" height="13" rx="4.5" fill="#082f49" stroke="#38bdf8" stroke-width="1.4" />
+                <circle id="svgEyeL" cx="127" cy="46.5" r="3" fill="#38bdf8" />
+                <circle id="svgEyeR" cx="143" cy="46.5" r="3" fill="#38bdf8" />
+                <line x1="128" y1="60" x2="142" y2="60" stroke="#475569" stroke-width="2" stroke-linecap="round" />
+              </g>
+
+              <!-- Torso Chassis -->
+              <rect x="95" y="79" width="80" height="102" rx="15" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+              <rect x="110" y="98" width="50" height="44" rx="8" fill="#16223a" stroke="#334155" stroke-width="1.5" />
+              <text x="135" y="117" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="monospace" font-weight="700">ESP32</text>
+              <text x="135" y="130" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-family="monospace" font-weight="800">UPPER</text>
+              <text x="135" y="168" text-anchor="middle" fill="#475569" font-size="7.5" font-family="monospace">4-CH SERVO</text>
+
+              <!-- Fixed Left Arm (Viewer's Left) -->
+              <rect x="66" y="86" width="23" height="74" rx="9" fill="#111a2e" stroke="#334155" stroke-width="2" stroke-dasharray="4 3" />
+              <circle cx="88" cy="98" r="6" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+              <text x="77.5" y="134" text-anchor="middle" fill="#64748b" font-size="7.5" font-family="monospace" font-weight="700" transform="rotate(-90 77.5 134)">FIXED</text>
+
+              <!-- Fixed Right Shoulder + Upper Arm leading down to the Elbow Joint -->
+              <circle cx="180" cy="96" r="7.5" fill="#1e293b" stroke="#475569" stroke-width="1.8" />
+              <line x1="180" y1="96" x2="196" y2="124" stroke="#334155" stroke-width="12" stroke-linecap="round" />
+              <line x1="180" y1="96" x2="196" y2="124" stroke="#64748b" stroke-width="2" stroke-linecap="round" />
+
+              <!-- Articulated Forearm Pivoting From ELBOW (S2: MG996R, 0° down -> 90° mid -> 175° up) -->
+              <g id="svgElbowGroup" class="viz-anim" transform="rotate(-90 196 124)">
+                <!-- Forearm Link -->
+                <rect x="190" y="124" width="12" height="39" rx="5" fill="#16223a" stroke="#f59e0b" stroke-width="1.9" />
+                <!-- Elbow Servo Joint (Amber = High-Torque MG996R) -->
+                <circle cx="196" cy="124" r="9" fill="#1e293b" stroke="#f59e0b" stroke-width="2.4" />
+                <circle cx="196" cy="124" r="3" fill="#f59e0b" />
+
+                <!-- WRIST PIVOT GROUP (S3: MG90S - turns Right 165° for open 🤚 palm pose) -->
+                <g id="svgWristGroup" class="viz-anim" transform="rotate(0 196 163)">
+                  <circle id="svgWristJoint" cx="196" cy="163" r="5.5" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+
+                  <!-- PALM WAVE GROUP (S4: MG90S - waves Right & Left for 👋) -->
+                  <g id="svgPalmGroup" class="viz-anim" transform="rotate(0 196 166)">
+                    <!-- Wave motion arcs visible during wave -->
+                    <g id="svgWaveArcs" opacity="0">
+                      <path d="M 181 174 Q 177 180 181 186" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                      <path d="M 211 174 Q 215 180 211 186" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" fill="none" />
+                    </g>
+                    <!-- Hand shape scales smoothly with Wrist angle to visually show side-view vs open 🤚 palm -->
+                    <g id="svgHandPose" class="viz-anim" transform="translate(196, 176) scale(0.75, 1) translate(-196, -176)">
+                      <!-- Palm -->
+                      <rect id="svgPalmRect" x="186" y="166" width="20" height="15" rx="4.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+                      <!-- Thumb -->
+                      <rect x="205.5" y="169" width="5" height="8.5" rx="2.4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5" />
+                      <!-- 4 Spread Fingers -->
+                      <line x1="188.5" y1="181" x2="188" y2="190" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" />
+                      <line x1="193.5" y1="181" x2="193.5" y2="192" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" />
+                      <line x1="198.5" y1="181" x2="198.5" y2="191.5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" />
+                      <line x1="203.5" y1="181" x2="204" y2="189.5" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" />
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div class="viz-footer">
+            <span id="activeModeChip" class="mode-chip">MANUAL</span>
+            <span id="vizAnglesSummary">H:90 E:90 W:90 P:90</span>
+          </div>
+        </section>
+
+        <!-- Quick Actions, Macros & Safety E-Stop -->
+        <section class="card">
+          <div>
+            <div class="card-header">
+              <span class="card-label">Actions</span>
+            </div>
+
+            <div class="macro-grid">
+              <button id="btnWave" type="button" class="macro-btn">👋 Wave</button>
+              <button id="btnLook" type="button" class="macro-btn">👀 Look</button>
+              <button id="btnCenter" type="button" class="macro-btn" style="grid-column: span 2;">🎯 Center All (90°)</button>
+            </div>
+
+            <div class="smooth-row">
+              <div class="smooth-info">
+                <strong>Smooth</strong>
+                <span>Gentle servo speed ramp</span>
+              </div>
+              <label class="switch" aria-label="Toggle Smooth Motion">
+                <input id="chkSmooth" type="checkbox" checked />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <button id="btnEstop" type="button" class="btn-estop">
+              <span>⛔</span>
+              <span>E-STOP</span>
+            </button>
+            <div class="kbd-hint">Keys: W Wave • L Look • C Center • Esc E-Stop</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- SERVO SLIDERS DECK (ALL 4 FIT TOGETHER ON 1 PHONE SCREEN) -->
+      <div class="right-col">
+        <div class="servo-grid">
+
+          <!-- SERVO 1: HEAD ROTATION (MG90S) -->
+          <article class="servo-card" data-ch="1">
+            <div class="servo-top">
+              <div class="servo-title-line">
+                <span class="servo-name">1. Head</span>
+                <span class="servo-badge">MG90S • G13</span>
+              </div>
+              <div id="val1" class="angle-readout">90°</div>
+            </div>
+            <div class="slider-wrap">
+              <input id="slider1" type="range" min="0" max="180" value="90" class="servo-slider" aria-label="Head Rotation Angle" />
+            </div>
+            <div class="controls-row">
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="1" data-delta="-5">-5°</button>
+              <button type="button" class="mini-btn" data-set-ch="1" data-deg="30">L 30°</button>
+              <button type="button" class="mini-btn" data-set-ch="1" data-deg="90">Mid 90°</button>
+              <button type="button" class="mini-btn" data-set-ch="1" data-deg="150">R 150°</button>
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="1" data-delta="5">+5°</button>
+            </div>
+          </article>
+
+          <!-- SERVO 2: ELBOW UP & DOWN (MG996R) -->
+          <article class="servo-card heavy" data-ch="2">
+            <div class="servo-top">
+              <div class="servo-title-line">
+                <span class="servo-name">2. Elbow</span>
+                <span class="servo-badge amber">MG996R • G18</span>
+              </div>
+              <div id="val2" class="angle-readout">90°</div>
+            </div>
+            <div class="slider-wrap">
+              <input id="slider2" type="range" min="0" max="180" value="90" class="servo-slider amber-slider" aria-label="Elbow Up and Down Angle" />
+            </div>
+            <div class="controls-row">
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="2" data-delta="-5">-5°</button>
+              <button type="button" class="mini-btn" data-set-ch="2" data-deg="20">Dn 20°</button>
+              <button type="button" class="mini-btn" data-set-ch="2" data-deg="90">Mid 90°</button>
+              <button type="button" class="mini-btn" data-set-ch="2" data-deg="175">Up 175°</button>
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="2" data-delta="5">+5°</button>
+            </div>
+          </article>
+
+          <!-- SERVO 3: WRIST LEFT & RIGHT (MG90S) -->
+          <article class="servo-card" data-ch="3">
+            <div class="servo-top">
+              <div class="servo-title-line">
+                <span class="servo-name">3. Wrist</span>
+                <span class="servo-badge">MG90S • G19</span>
+              </div>
+              <div id="val3" class="angle-readout">90°</div>
+            </div>
+            <div class="slider-wrap">
+              <input id="slider3" type="range" min="0" max="180" value="90" class="servo-slider" aria-label="Wrist Left and Right Angle" />
+            </div>
+            <div class="controls-row">
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="3" data-delta="-5">-5°</button>
+              <button type="button" class="mini-btn" data-set-ch="3" data-deg="20">L 20°</button>
+              <button type="button" class="mini-btn" data-set-ch="3" data-deg="90">Mid 90°</button>
+              <button type="button" class="mini-btn" data-set-ch="3" data-deg="165">R 165° 🤚</button>
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="3" data-delta="5">+5°</button>
+            </div>
+          </article>
+
+          <!-- SERVO 4: PALM WAVING MOTION (MG90S) -->
+          <article class="servo-card" data-ch="4">
+            <div class="servo-top">
+              <div class="servo-title-line">
+                <span class="servo-name">4. Palm</span>
+                <span class="servo-badge">MG90S • G21</span>
+              </div>
+              <div id="val4" class="angle-readout">90°</div>
+            </div>
+            <div class="slider-wrap">
+              <input id="slider4" type="range" min="0" max="180" value="90" class="servo-slider" aria-label="Palm Waving Angle" />
+            </div>
+            <div class="controls-row">
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="4" data-delta="-5">-5°</button>
+              <button type="button" class="mini-btn" data-set-ch="4" data-deg="30">L 30°</button>
+              <button type="button" class="mini-btn" data-set-ch="4" data-deg="90">Mid 90°</button>
+              <button type="button" class="mini-btn" data-set-ch="4" data-deg="150">R 150°</button>
+              <button type="button" class="mini-btn nudge-btn" data-nudge-ch="4" data-delta="5">+5°</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Collapsible BLE Packet Log -->
+        <section class="log-card">
+          <button id="btnToggleLog" type="button" class="log-toggle">
+            <span>BLE Command Log (ULTRON_UPPER)</span>
+            <span id="logChevron">▼ Show</span>
+          </button>
+          <div id="logBody" class="log-body hidden">
+            <div>[SYS] Ready. Tap Connect (Chrome HTTPS) or Demo Mode.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== ESP32 BLE CODE & WIRING MODAL ==================== -->
+  <div id="codeModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h2>ESP32 Upper-Body BLE Firmware &amp; Wiring</h2>
+          <p>Device Name: ULTRON_UPPER • Requires Library: ESP32Servo by Kevin Harrington</p>
+        </div>
+        <button id="btnCloseCode" type="button" class="btn btn-ghost">✕ Close</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="info-box">
+          <strong>CRITICAL POWER WIRING (2S Li-ion + Buck Converter):</strong><br />
+          1. Power all 4 servos from your <strong>2S 7.4V Li-ion pack → XL4015 5A Buck Converter tuned to 5.5V</strong> (never from ESP32 3V3 or VIN pins).<br />
+          2. Power the ESP32 separately via its <strong>5V USB port</strong> (e.g., power bank).<br />
+          3. Connect a <strong>Common GND wire</strong> from the buck converter <strong>OUT−</strong> directly to an <strong>ESP32 GND pin</strong>.
+        </div>
+
+        <table class="pin-table">
+          <thead>
+            <tr><th>Channel</th><th>Joint Function</th><th>Servo</th><th>ESP32 GPIO</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>S1</td><td>Head Rotation</td><td>MG90S</td><td><code>GPIO 13</code></td></tr>
+            <tr><td>S2</td><td>Elbow Up &amp; Down</td><td>MG996R</td><td><code>GPIO 18</code></td></tr>
+            <tr><td>S3</td><td>Wrist Left &amp; Right</td><td>MG90S</td><td><code>GPIO 19</code></td></tr>
+            <tr><td>S4</td><td>Palm Waving Motion</td><td>MG90S</td><td><code>GPIO 21</code></td></tr>
+            <tr><td>LED</td><td>BLE Connected Status</td><td>Onboard LED</td><td><code>GPIO 2</code></td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-bar">
+          <span class="code-filename">ultron_upper_body_ble.ino</span>
+          <button id="btnCopyCode" type="button" class="btn btn-primary">Copy ESP32 Code</button>
+        </div>
+
+        <pre id="espCodePre" class="code-pre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT CONTROLLER ENGINE ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+       * 1. MATCHING ESP32 BLE + ESP32Servo ARDUINO SKETCH
+       * ===================================================================== */
+      const ESP32_UPPER_SKETCH = `// =========================================================================
+// ULTRON-AI-ROBOT | Upper-Body 4-Servo Web Bluetooth (BLE) Firmware
+// Device Name: ULTRON_UPPER (Works alongside Lower-Body ULTRON_ROBOT)
+// Library Required: Install "ESP32Servo" by Kevin Harrington in Arduino IDE
+// =========================================================================
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
+#include <ESP32Servo.h>
+
+// Nordic UART Service (NUS) UUIDs — Matches Upper-Body Web Controller
+#define SERVICE_UUID           "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
+#define CHARACTERISTIC_UUID_RX "6e400002-b5a3-f393-e0a9-e50e24dcca9e"
+#define CHARACTERISTIC_UUID_TX "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
+
+// Safe non-strapping ESP32 DevKit V1 GPIO pins
+const int HEAD_PIN   = 13; // S1: Head Rotation (MG90S)
+const int ELBOW_PIN  = 18; // S2: Elbow Up & Down (MG996R)
+const int WRIST_PIN  = 19; // S3: Wrist Left & Right (MG90S)
+const int PALM_PIN   = 21; // S4: Palm Waving Motion (MG90S)
+const int STATUS_LED = 2;  // Onboard Blue LED
+
+Servo servos[4];
+const int servoPins[4] = { HEAD_PIN, ELBOW_PIN, WRIST_PIN, PALM_PIN };
+
+int currentAngle[4] = { 90, 90, 90, 90 };
+int targetAngle[4]  = { 90, 90, 90, 90 };
+
+bool deviceConnected    = false;
+bool oldDeviceConnected = false;
+bool smoothMotion       = true;
+bool estopActive        = false;
+bool waveActive         = false;
+bool lookActive         = false;
+
+// 3-Stage Wave Sequence:
+// 1 = raise Elbow (S2) smoothly from current position -> 175°
+// 2 = turn Wrist (S3) Right -> 165° (open palm 🤚)
+// 3 = wave Palm (S4) Right (150°) <-> Left (30°) (👋)
+int waveStage        = 0;
+int preWaveElbow     = 90;
+unsigned long lastStepMs  = 0;
+unsigned long lastMacroMs = 0;
+unsigned long waveHoldMs  = 0;
+int waveDir = 1;
+int lookDir = 1;
+
+void attachAllServos() {
+  for (int i = 0; i < 4; i++) {
+    servos[i].setPeriodHertz(50);
+    // 500–2400us covers full 0–180° sweep on MG90S and MG996R
+    servos[i].attach(servoPins[i], 500, 2400);
+    servos[i].write(currentAngle[i]);
+  }
+}
+
+void detachAllServos() {
+  for (int i = 0; i < 4; i++) {
+    if (servos[i].attached()) servos[i].detach();
+  }
+}
+
+void processCommand(String cmd) {
+  cmd.trim();
+  if (cmd.length() == 0) return;
+
+  // Emergency Stop: Detach all servo PWM signals immediately
+  if (cmd == "ESTOP") {
+    estopActive = true;
+    waveActive = false;
+    lookActive = false;
+    waveStage = 0;
+    detachAllServos();
+    Serial.println("ESTOP: All servos detached!");
+    return;
+  }
+
+  // Resume from E-Stop
+  if (cmd == "RESUME") {
+    estopActive = false;
+    attachAllServos();
+    Serial.println("RESUME: Servos re-enabled.");
+    return;
+  }
+
+  if (estopActive) return;
+
+  // Center All to 90°
+  if (cmd == "CENTER") {
+    waveActive = false;
+    lookActive = false;
+    waveStage = 0;
+    for (int i = 0; i < 4; i++) targetAngle[i] = 90;
+    return;
+  }
+
+  // Smooth Motion Toggle
+  if (cmd == "SMOOTH:1") { smoothMotion = true;  return; }
+  if (cmd == "SMOOTH:0") { smoothMotion = false; return; }
+
+  // 3-Stage Wave Macro
+  if (cmd == "WAVE:1") {
+    waveActive = true;
+    waveStage = 1;
+    preWaveElbow = currentAngle[1];
+    targetAngle[1] = 175; // Step 1: Move Elbow smoothly from current angle to 175°
+    return;
+  }
+  if (cmd == "WAVE:0") {
+    waveActive = false;
+    waveStage = 0;
+    targetAngle[3] = 90;           // Center Palm
+    targetAngle[2] = 90;           // Center Wrist
+    targetAngle[1] = preWaveElbow; // Smoothly return Elbow
+    return;
+  }
+
+  // Look Around Macro (Head S1)
+  if (cmd == "LOOK:1") {
+    lookActive = true;
+    lookDir = 1;
+    targetAngle[0] = 150;
+    lastMacroMs = millis();
+    return;
+  }
+  if (cmd == "LOOK:0") {
+    lookActive = false;
+    targetAngle[0] = 90;
+    return;
+  }
+
+  // Individual Channel Angle Command: "S1:120" .. "S4:45"
+  if (cmd.startsWith("S") && cmd.indexOf(':') == 2) {
+    int ch = cmd.substring(1, 2).toInt();
+    int deg = constrain(cmd.substring(3).toInt(), 0, 180);
+    if (ch >= 1 && ch <= 4) {
+      if (ch == 1) lookActive = false;
+      if (ch >= 2) { waveActive = false; waveStage = 0; }
+      targetAngle[ch - 1] = deg;
+      if (!smoothMotion) {
+        currentAngle[ch - 1] = deg;
+        servos[ch - 1].write(deg);
+      }
+    }
+  }
+}
+
+class UpperServerCallbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer* pServer) {
+    deviceConnected = true;
+    digitalWrite(STATUS_LED, HIGH);
+    Serial.println("ULTRON_UPPER Connected!");
+  }
+  void onDisconnect(BLEServer* pServer) {
+    deviceConnected = false;
+    waveActive = false;
+    lookActive = false;
+    waveStage = 0;
+    digitalWrite(STATUS_LED, LOW);
+    Serial.println("ULTRON_UPPER Disconnected! Holding safe position.");
+  }
+};
+
+class UpperRxCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *pCharacteristic) {
+    String rx = String(pCharacteristic->getValue().c_str());
+    int start = 0;
+    while (start < (int)rx.length()) {
+      int nl = rx.indexOf('\\n', start);
+      if (nl == -1) nl = rx.length();
+      processCommand(rx.substring(start, nl));
+      start = nl + 1;
+    }
+  }
+};
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(STATUS_LED, OUTPUT);
+  digitalWrite(STATUS_LED, LOW);
+
+  ESP32PWM::allocateTimer(0);
+  ESP32PWM::allocateTimer(1);
+  ESP32PWM::allocateTimer(2);
+  ESP32PWM::allocateTimer(3);
+  attachAllServos();
+
+  BLEDevice::init("ULTRON_UPPER");
+  BLEServer *pServer = BLEDevice::createServer();
+  pServer->setCallbacks(new UpperServerCallbacks());
+
+  BLEService *pService = pServer->createService(SERVICE_UUID);
+  BLECharacteristic *pTx = pService->createCharacteristic(
+    CHARACTERISTIC_UUID_TX, BLECharacteristic::PROPERTY_NOTIFY
+  );
+  pTx->addDescriptor(new BLE2902());
+
+  BLECharacteristic *pRx = pService->createCharacteristic(
+    CHARACTERISTIC_UUID_RX,
+    BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR
+  );
+  pRx->setCallbacks(new UpperRxCallbacks());
+
+  pService->start();
+  BLEAdvertising *pAdv = BLEDevice::getAdvertising();
+  pAdv->addServiceUUID(SERVICE_UUID);
+  pAdv->setScanResponse(true);
+  BLEDevice::startAdvertising();
+
+  Serial.println("ULTRON_UPPER BLE Ready! Open Upper-Body Web Controller in Chrome.");
+}
+
+void loop() {
+  // Auto-restart BLE advertising after disconnect
+  if (!deviceConnected && oldDeviceConnected) {
+    delay(300);
+    BLEDevice::startAdvertising();
+    oldDeviceConnected = deviceConnected;
+  }
+  if (deviceConnected && !oldDeviceConnected) {
+    oldDeviceConnected = deviceConnected;
+  }
+
+  if (estopActive) return;
+
+  unsigned long now = millis();
+
+  // 3-Stage Non-blocking Wave Sequence
+  if (waveActive) {
+    if (waveStage == 1 && currentAngle[1] == 175) {
+      // Step 2: Elbow reached 175° -> Turn Wrist Right (165°) for 🤚 pose
+      waveStage = 2;
+      targetAngle[2] = 165;
+      waveHoldMs = now;
+    } else if (waveStage == 2 && currentAngle[2] == 165 && (now - waveHoldMs >= 160)) {
+      // Step 3: Wrist ready -> Start Palm waving Right (150°) then Left (30°) for 👋
+      waveStage = 3;
+      waveDir = 1;
+      targetAngle[3] = 150;
+      waveHoldMs = now;
+    } else if (waveStage == 3 && currentAngle[3] == targetAngle[3] && (now - waveHoldMs >= 110)) {
+      waveDir = -waveDir;
+      targetAngle[3] = (waveDir > 0) ? 150 : 30;
+      waveHoldMs = now;
+    }
+  }
+
+  // Non-blocking Look Around Macro
+  if (lookActive && currentAngle[0] == targetAngle[0] && (now - lastMacroMs >= 350)) {
+    lookDir = -lookDir;
+    targetAngle[0] = (lookDir > 0) ? 150 : 30;
+    lastMacroMs = now;
+  }
+
+  // Smooth Servo Ramp Engine (runs every 14ms)
+  if (now - lastStepMs >= 14) {
+    lastStepMs = now;
+    for (int i = 0; i < 4; i++) {
+      if (currentAngle[i] != targetAngle[i]) {
+        if (!smoothMotion) {
+          currentAngle[i] = targetAngle[i];
+        } else {
+          // Faster step for palm wave (4°), gentle step for heavy MG996R elbow (2°)
+          int step = (i == 3 && waveStage == 3) ? 4 : (i == 1 ? 2 : 3);
+          int diff = targetAngle[i] - currentAngle[i];
+          if (abs(diff) <= step) currentAngle[i] = targetAngle[i];
+          else currentAngle[i] += (diff > 0 ? step : -step);
+        }
+        servos[i].write(currentAngle[i]);
+      }
+    }
+  }
+}`;
+
+      /* =====================================================================
+       * 2. BLE CONSTANTS & APPLICATION STATE
+       * ===================================================================== */
+      const SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+      const RX_CHAR_UUID = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+
+      const state = {
+        device: null,
+        characteristic: null,
+        connected: false,
+        demoMode: false,
+        estop: false,
+        smooth: true,
+        waveActive: false,
+        waveStage: 'idle', // 'idle' | 'raise' | 'wrist' | 'palm' | 'return'
+        waveStageText: '',
+        waveHoldTimer: 0,
+        wavePhase: 0,
+        preWaveElbow: 90,
+        lookActive: false,
+        lookPhase: 0,
+        angles: { 1: 90, 2: 90, 3: 90, 4: 90 },
+        lastSentMs: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        lastSentVal: { 1: 90, 2: 90, 3: 90, 4: 90 },
+        offlineHintShown: false,
+        writeBusy: false,
+        writeQueue: [],
+        svgDirty: true,
+        rafId: null,
+        lastFrameTs: 0,
+      };
+
+      /* =====================================================================
+       * 3. DOM REFERENCES
+       * ===================================================================== */
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        statusPill: $('statusPill'),
+        statusText: $('statusText'),
+        btnBle: $('btnBle'),
+        btnDemo: $('btnDemo'),
+        btnOpenCode: $('btnOpenCode'),
+        btnCloseCode: $('btnCloseCode'),
+        btnCopyCode: $('btnCopyCode'),
+        codeModal: $('codeModal'),
+        espCodePre: $('espCodePre'),
+        estopBanner: $('estopBanner'),
+        btnEstop: $('btnEstop'),
+        btnResume: $('btnResume'),
+        btnWave: $('btnWave'),
+        btnLook: $('btnLook'),
+        btnCenter: $('btnCenter'),
+        chkSmooth: $('chkSmooth'),
+        txBadge: $('txBadge'),
+        activeModeChip: $('activeModeChip'),
+        vizAnglesSummary: $('vizAnglesSummary'),
+        toastWrap: $('toastWrap'),
+        btnToggleLog: $('btnToggleLog'),
+        logBody: $('logBody'),
+        logChevron: $('logChevron'),
+        sliders: { 1: $('slider1'), 2: $('slider2'), 3: $('slider3'), 4: $('slider4') },
+        vals: { 1: $('val1'), 2: $('val2'), 3: $('val3'), 4: $('val4') },
+        // SVG 2D robot elements
+        svgHeadGroup: $('svgHeadGroup'),
+        svgHeadDot: $('svgHeadDot'),
+        svgHeadAngle: $('svgHeadAngle'),
+        svgElbowGroup: $('svgElbowGroup'),
+        svgWristGroup: $('svgWristGroup'),
+        svgWristJoint: $('svgWristJoint'),
+        svgPalmGroup: $('svgPalmGroup'),
+        svgPalmRect: $('svgPalmRect'),
+        svgHandPose: $('svgHandPose'),
+        svgWaveArcs: $('svgWaveArcs'),
+      };
+
+      els.espCodePre.textContent = ESP32_UPPER_SKETCH;
+
+      /* =====================================================================
+       * 4. TOASTS, LOGGING & UI STATUS HELPERS
+       * ===================================================================== */
+      function showToast(msg, type = 'info') {
+        const div = document.createElement('div');
+        div.className = `toast ${type}`;
+        div.textContent = msg;
+        els.toastWrap.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          div.style.transform = 'translateY(-6px)';
+          setTimeout(() => div.remove(), 220);
+        }, 2800);
+      }
+
+      function addLog(tag, msg) {
+        const time = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const row = document.createElement('div');
+        row.textContent = `[${time}] ${tag}: ${msg}`;
+        els.logBody.appendChild(row);
+        while (els.logBody.children.length > 60) {
+          els.logBody.removeChild(els.logBody.firstChild);
+        }
+        els.logBody.scrollTop = els.logBody.scrollHeight;
+      }
+
+      function updateStatusUI() {
+        if (state.connected) {
+          els.statusPill.className = 'status-pill live';
+          els.statusText.textContent = 'BLE LIVE';
+          els.btnBle.textContent = 'Disconnect';
+          els.btnBle.className = 'btn btn-connected';
+          els.btnDemo.className = 'btn btn-ghost';
+          els.btnDemo.textContent = 'Demo';
+        } else if (state.demoMode) {
+          els.statusPill.className = 'status-pill demo';
+          els.statusText.textContent = 'DEMO';
+          els.btnBle.textContent = 'Connect';
+          els.btnBle.className = 'btn btn-primary';
+          els.btnDemo.className = 'btn btn-demo-on';
+          els.btnDemo.textContent = 'Demo ON';
+        } else {
+          els.statusPill.className = 'status-pill';
+          els.statusText.textContent = 'OFFLINE';
+          els.btnBle.textContent = 'Connect';
+          els.btnBle.className = 'btn btn-primary';
+          els.btnDemo.className = 'btn btn-ghost';
+          els.btnDemo.textContent = 'Demo';
+        }
+      }
+
+      function updateModeChip() {
+        els.btnWave.className = state.waveActive ? 'macro-btn active-amber' : 'macro-btn';
+        els.btnLook.className = state.lookActive ? 'macro-btn active-cyan' : 'macro-btn';
+
+        if (state.estop) {
+          els.activeModeChip.textContent = 'E-STOP';
+          els.activeModeChip.className = 'mode-chip';
+        } else if (state.waveActive && state.lookActive) {
+          els.activeModeChip.textContent = 'WAVE+LOOK';
+          els.activeModeChip.className = 'mode-chip active-amber';
+        } else if (state.waveActive) {
+          els.activeModeChip.textContent = state.waveStageText || 'WAVING 👋';
+          els.activeModeChip.className = 'mode-chip active-amber';
+        } else if (state.lookActive) {
+          els.activeModeChip.textContent = 'LOOKING 👀';
+          els.activeModeChip.className = 'mode-chip active-cyan';
+        } else {
+          els.activeModeChip.textContent = 'MANUAL';
+          els.activeModeChip.className = 'mode-chip';
+        }
+      }
+
+      /* =====================================================================
+       * 5. WEB BLUETOOTH (BLE) CONNECTION & SERIALIZED WRITE QUEUE
+       * ===================================================================== */
+      async function connectBLE() {
+        if (state.connected && state.device && state.device.gatt.connected) {
+          state.device.gatt.disconnect();
+          return;
+        }
+
+        if (!navigator.bluetooth) {
+          showToast('Web Bluetooth needs Chrome over HTTPS. Enabling Demo Mode!', 'warn');
+          state.demoMode = true;
+          updateStatusUI();
+          return;
+        }
+
+        try {
+          els.btnBle.textContent = 'Scanning...';
+          addLog('SYS', 'Scanning for ULTRON_UPPER...');
+          const device = await navigator.bluetooth.requestDevice({
+            filters: [{ name: 'ULTRON_UPPER' }, { services: [SERVICE_UUID] }],
+            optionalServices: [SERVICE_UUID]
+          });
+
+          state.device = device;
+          device.addEventListener('gattserverdisconnected', () => {
+            state.connected = false;
+            state.characteristic = null;
+            state.writeBusy = false;
+            state.writeQueue = [];
+            stopMacros(false);
+            updateStatusUI();
+            showToast('ULTRON_UPPER disconnected.', 'warn');
+            addLog('SYS', 'Disconnected from ULTRON_UPPER');
+          });
+
+          els.btnBle.textContent = 'Linking...';
+          const server = await device.gatt.connect();
+          const service = await server.getPrimaryService(SERVICE_UUID);
+          state.characteristic = await service.getCharacteristic(RX_CHAR_UUID);
+
+          state.connected = true;
+          state.demoMode = false;
+          state.estop = false;
+          els.estopBanner.classList.add('hidden');
+          updateStatusUI();
+          updateModeChip();
+          showToast(`Connected to ${device.name || 'ULTRON_UPPER'}!`, 'success');
+          addLog('SYS', `Connected to ${device.name || 'ULTRON_UPPER'}`);
+
+          // Sync current smooth setting and all 4 servo angles on connect
+          sendBleCommand(state.smooth ? 'SMOOTH:1' : 'SMOOTH:0');
+          for (let ch = 1; ch <= 4; ch++) {
+            sendBleCommand(`S${ch}:${Math.round(state.angles[ch])}`);
+          }
+        } catch (err) {
+          els.btnBle.textContent = 'Connect';
+          if (err && err.name === 'NotFoundError') {
+            showToast('BLE scan cancelled.', 'info');
+          } else if (err && (err.name === 'SecurityError' || String(err).includes('permissions policy'))) {
+            showToast('Bluetooth blocked inside Preview. Open on GitHub Pages in Chrome, or use Demo!', 'warn');
+          } else {
+            showToast(`BLE Error: ${err.message || 'Could not connect'}`, 'error');
+          }
+          addLog('ERR', err.message || String(err));
+        }
+      }
+
+      function sendBleCommand(cmd) {
+        els.txBadge.textContent = `TX: ${cmd}`;
+        addLog('TX', cmd);
+
+        if (!state.connected || !state.characteristic) return;
+
+        // Replace older queued command for the same servo channel to keep latency zero
+        if (cmd.startsWith('S') && cmd[2] === ':') {
+          const prefix = cmd.slice(0, 3);
+          const idx = state.writeQueue.findIndex((item) => item.startsWith(prefix));
+          if (idx !== -1) {
+            state.writeQueue[idx] = cmd;
+          } else {
+            state.writeQueue.push(cmd);
+          }
+        } else {
+          state.writeQueue.push(cmd);
+        }
+
+        flushWriteQueue();
+      }
+
+      async function flushWriteQueue() {
+        if (state.writeBusy || state.writeQueue.length === 0 || !state.connected || !state.characteristic) return;
+        state.writeBusy = true;
+        const nextCmd = state.writeQueue.shift();
+
+        try {
+          const bytes = new TextEncoder().encode(nextCmd + '\n');
+          if (typeof state.characteristic.writeValueWithoutResponse === 'function') {
+            await state.characteristic.writeValueWithoutResponse(bytes);
+          } else {
+            await state.characteristic.writeValue(bytes);
+          }
+        } catch (err) {
+          addLog('ERR', `BLE write failed: ${err.message || err}`);
+        } finally {
+          state.writeBusy = false;
+          if (state.writeQueue.length > 0) flushWriteQueue();
+        }
+      }
+
+      /* =====================================================================
+       * 6. LIVE 2D ROBOT SVG VISUALIZER (UPDATES FOR EVERY SERVO ANGLE)
+       * ===================================================================== */
+      function updateVisualizer() {
+        const h = state.angles[1]; // 0..180 Head
+        const e = state.angles[2]; // 0..180 Elbow
+        const w = state.angles[3]; // 0..180 Wrist
+        const p = state.angles[4]; // 0..180 Palm
+
+        const hInt = Math.round(h);
+        const eInt = Math.round(e);
+        const wInt = Math.round(w);
+        const pInt = Math.round(p);
+
+        // 1. Head (S1: MG90S) — pans & tilts smoothly left/right
+        const headOffset = ((h - 90) / 90) * 12;
+        const headTilt = ((h - 90) / 90) * 7;
+        els.svgHeadGroup.setAttribute('transform', `translate(${headOffset.toFixed(1)}, 0) rotate(${headTilt.toFixed(1)} 135 48)`);
+
+        const arcRad = Math.PI - ((h / 180) * Math.PI);
+        const dotX = 135 + Math.cos(arcRad) * 39;
+        const dotY = 32 - Math.sin(arcRad) * 14;
+        els.svgHeadDot.setAttribute('cx', dotX.toFixed(1));
+        els.svgHeadDot.setAttribute('cy', dotY.toFixed(1));
+        els.svgHeadAngle.textContent = `HEAD ${hInt}°`;
+
+        // 2. Elbow (S2: MG996R) — pivots forearm smoothly from 0° (down) to 175°–180° (up beside head)
+        const elbowRot = -e;
+        els.svgElbowGroup.setAttribute('transform', `rotate(${elbowRot.toFixed(1)} 196 124)`);
+
+        // 3. Wrist (S3: MG90S) — turning Right (165°) opens hand wide into 🤚 open-palm pose
+        const wristTilt = ((w - 90) / 90) * 10;
+        els.svgWristGroup.setAttribute('transform', `rotate(${wristTilt.toFixed(1)} 196 163)`);
+        const handScaleX = 0.38 + (w / 180) * 0.72;
+        els.svgHandPose.setAttribute('transform', `translate(196, 176) scale(${handScaleX.toFixed(2)}, 1) translate(-196, -176)`);
+        const isOpenPalm = w >= 140;
+        els.svgWristJoint.setAttribute('stroke', isOpenPalm ? '#fbbf24' : '#38bdf8');
+        els.svgPalmRect.setAttribute('fill', isOpenPalm ? '#082f49' : '#0f172a');
+
+        // 4. Palm (S4: MG90S) — waves Right (150°) and Left (30°) to create 👋
+        const palmRot = ((p - 90) / 90) * 40;
+        els.svgPalmGroup.setAttribute('transform', `rotate(${palmRot.toFixed(1)} 196 166)`);
+        els.svgWaveArcs.setAttribute('opacity', state.waveStage === 'palm' ? '0.9' : '0');
+
+        els.vizAnglesSummary.textContent = `H:${hInt} E:${eInt} W:${wInt} P:${pInt}`;
+      }
+
+      /* =====================================================================
+       * 7. SERVO CONTROL, UI SYNC & THROTTLED BLE TRANSMISSION (ZERO LAG)
+       * ===================================================================== */
+      function applyChannelVisual(ch, deg, syncSlider = true) {
+        state.angles[ch] = deg;
+        const intDeg = Math.round(deg);
+        if (syncSlider && els.sliders[ch]) {
+          els.sliders[ch].value = intDeg;
+        }
+        if (els.vals[ch]) {
+          els.vals[ch].textContent = `${intDeg}°`;
+        }
+        state.svgDirty = true;
+      }
+
+      function setServoAngle(ch, deg, { sendNow = false, fromMacro = false, fromSlider = false } = {}) {
+        const clamped = Math.max(0, Math.min(180, Number(deg)));
+        const intDeg = Math.round(clamped);
+
+        if (state.estop && !fromMacro) {
+          showToast('Emergency Stop is active! Tap Resume first.', 'error');
+          if (els.sliders[ch]) els.sliders[ch].value = Math.round(state.angles[ch]);
+          return;
+        }
+
+        // Auto-activate Demo Mode gently on first manual move when offline so 2D robot works immediately
+        if (!state.connected && !state.demoMode && !fromMacro) {
+          state.demoMode = true;
+          updateStatusUI();
+          if (!state.offlineHintShown) {
+            state.offlineHintShown = true;
+            showToast('Demo Mode active — tap Connect when ESP32 is powered!', 'info');
+          }
+        }
+
+        // Interrupt conflicting macro when manually adjusted
+        if (!fromMacro) {
+          if (ch === 1 && state.lookActive) toggleLook(false);
+          if (ch >= 2 && (state.waveActive || state.waveStage === 'return')) {
+            state.waveActive = false;
+            state.waveStage = 'idle';
+            state.waveStageText = '';
+            if (state.connected || state.demoMode) sendBleCommand('WAVE:0');
+            updateModeChip();
+          }
+        }
+
+        // Update state, readout, and 2D robot immediately (0ms visual lag!)
+        applyChannelVisual(ch, clamped, !fromSlider);
+
+        // Throttled BLE transmission (max 1 packet / 45ms per channel while dragging; guaranteed final send on release)
+        if (!fromMacro && (state.connected || state.demoMode)) {
+          const now = performance.now();
+          const elapsed = now - state.lastSentMs[ch];
+          if (sendNow || (elapsed >= 45 && intDeg !== state.lastSentVal[ch])) {
+            if (sendNow || intDeg !== state.lastSentVal[ch]) {
+              state.lastSentMs[ch] = now;
+              state.lastSentVal[ch] = intDeg;
+              sendBleCommand(`S${ch}:${intDeg}`);
+            }
+          }
+        }
+      }
+
+      /* =====================================================================
+       * 8. LAG-FREE 60FPS ANIMATION ENGINE & 3-STAGE WAVE / LOOK MACROS
+       * ===================================================================== */
+      function moveToward(current, target, maxDelta) {
+        if (Math.abs(target - current) <= maxDelta) return target;
+        return current + Math.sign(target - current) * maxDelta;
+      }
+
+      function animateLoop(ts) {
+        if (!state.lastFrameTs) state.lastFrameTs = ts;
+        const dt = Math.min(0.05, (ts - state.lastFrameTs) / 1000);
+        state.lastFrameTs = ts;
+
+        // 1. 3-Stage Wave Animation (Elbow -> 175°, Wrist -> Right 165° 🤚, Palm -> Right/Left 👋)
+        if (state.waveStage === 'raise') {
+          const nextE = moveToward(state.angles[2], 175, 130 * dt);
+          applyChannelVisual(2, nextE, true);
+          if (Math.abs(nextE - 175) < 0.2) {
+            applyChannelVisual(2, 175, true);
+            state.waveStage = 'wrist';
+            state.waveHoldTimer = 0;
+            state.waveStageText = 'WRIST 🤚';
+            updateModeChip();
+          }
+        } else if (state.waveStage === 'wrist') {
+          const nextW = moveToward(state.angles[3], 165, 190 * dt);
+          applyChannelVisual(3, nextW, true);
+          if (Math.abs(nextW - 165) < 0.2) {
+            applyChannelVisual(3, 165, true);
+            state.waveHoldTimer += dt;
+            if (state.waveHoldTimer >= 0.14) {
+              state.waveStage = 'palm';
+              state.wavePhase = 0;
+              state.waveStageText = 'WAVING 👋';
+              updateModeChip();
+            }
+          }
+        } else if (state.waveStage === 'palm') {
+          state.wavePhase += dt * 7.2;
+          const palmAngle = 90 + Math.sin(state.wavePhase) * 60; // Moves Right (150°) first, then Left (30°)
+          applyChannelVisual(4, palmAngle, true);
+        } else if (state.waveStage === 'return') {
+          const targetE = typeof state.preWaveElbow === 'number' ? state.preWaveElbow : 90;
+          const nextP = moveToward(state.angles[4], 90, 220 * dt);
+          const nextW = moveToward(state.angles[3], 90, 200 * dt);
+          const nextE = moveToward(state.angles[2], targetE, 140 * dt);
+          applyChannelVisual(4, nextP, true);
+          applyChannelVisual(3, nextW, true);
+          applyChannelVisual(2, nextE, true);
+          if (nextP === 90 && nextW === 90 && nextE === targetE) {
+            state.waveStage = 'idle';
+          }
+        }
+
+        // 2. Smooth Look Around Animation (Head S1)
+        if (state.lookActive) {
+          state.lookPhase += dt * 2.5;
+          const headAngle = 90 + Math.sin(state.lookPhase) * 60; // 30° to 150°
+          applyChannelVisual(1, headAngle, true);
+        }
+
+        // 3. Render SVG only when angles changed (0% idle CPU!)
+        if (state.svgDirty) {
+          updateVisualizer();
+          state.svgDirty = false;
+        }
+
+        state.rafId = requestAnimationFrame(animateLoop);
+      }
+
+      function toggleWave(forceState, { restoreArm = true } = {}) {
+        if (state.estop) {
+          showToast('Clear Emergency Stop first!', 'error');
+          return;
+        }
+        if (!state.connected && !state.demoMode) {
+          state.demoMode = true;
+          updateStatusUI();
+        }
+
+        const next = typeof forceState === 'boolean' ? forceState : !state.waveActive;
+        state.waveActive = next;
+
+        if (next) {
+          state.preWaveElbow = Math.round(state.angles[2]);
+          state.waveStage = 'raise';
+          state.waveStageText = 'ELBOW 175°';
+          if (state.connected || state.demoMode) sendBleCommand('WAVE:1');
+        } else {
+          state.waveStageText = '';
+          if (state.connected || state.demoMode) sendBleCommand('WAVE:0');
+          state.waveStage = restoreArm ? 'return' : 'idle';
+        }
+        updateModeChip();
+      }
+
+      function toggleLook(forceState) {
+        if (state.estop) {
+          showToast('Clear Emergency Stop first!', 'error');
+          return;
+        }
+        if (!state.connected && !state.demoMode) {
+          state.demoMode = true;
+          updateStatusUI();
+        }
+
+        const next = typeof forceState === 'boolean' ? forceState : !state.lookActive;
+        state.lookActive = next;
+
+        if (next) {
+          state.lookPhase = Math.asin(Math.max(-1, Math.min(1, (state.angles[1] - 90) / 60)));
+          if (state.connected || state.demoMode) sendBleCommand('LOOK:1');
+        } else {
+          if (state.connected || state.demoMode) sendBleCommand('LOOK:0');
+          applyChannelVisual(1, 90, true);
+        }
+        updateModeChip();
+      }
+
+      function stopMacros(sendOff = true) {
+        if (state.waveActive || state.waveStage !== 'idle') {
+          state.waveActive = false;
+          state.waveStage = 'idle';
+          state.waveStageText = '';
+          if (sendOff && (state.connected || state.demoMode)) sendBleCommand('WAVE:0');
+        }
+        if (state.lookActive) {
+          state.lookActive = false;
+          if (sendOff && (state.connected || state.demoMode)) sendBleCommand('LOOK:0');
+        }
+        updateModeChip();
+      }
+
+      function centerAll() {
+        if (state.estop) {
+          showToast('Clear Emergency Stop first!', 'error');
+          return;
+        }
+        if (!state.connected && !state.demoMode) {
+          state.demoMode = true;
+          updateStatusUI();
+        }
+        stopMacros(false);
+        for (let ch = 1; ch <= 4; ch++) {
+          applyChannelVisual(ch, 90, true);
+          state.lastSentVal[ch] = 90;
+        }
+        if (state.connected || state.demoMode) sendBleCommand('CENTER');
+        showToast('All 4 servos centered to 90°.', 'info');
+      }
+
+      function triggerEstop() {
+        state.estop = true;
+        stopMacros(false);
+        els.estopBanner.classList.remove('hidden');
+        updateModeChip();
+        if (state.connected || state.demoMode) sendBleCommand('ESTOP');
+        showToast('EMERGENCY STOP — All servos detached!', 'error');
+      }
+
+      function resumeFromEstop() {
+        state.estop = false;
+        els.estopBanner.classList.add('hidden');
+        updateModeChip();
+        if (state.connected || state.demoMode) sendBleCommand('RESUME');
+        showToast('Servos re-enabled and ready.', 'success');
+      }
+
+      /* =====================================================================
+       * 9. EVENT LISTENERS (SLIDERS, PRESETS, BUTTONS, KEYBOARD, MODAL)
+       * ===================================================================== */
+      els.btnBle.addEventListener('click', connectBLE);
+
+      els.btnDemo.addEventListener('click', () => {
+        if (state.connected) {
+          showToast('Already connected live to ULTRON_UPPER!', 'info');
+          return;
+        }
+        state.demoMode = !state.demoMode;
+        if (!state.demoMode) stopMacros(false);
+        updateStatusUI();
+        showToast(state.demoMode ? 'Demo Mode ON — test sliders & 👋 Wave!' : 'Demo Mode OFF.', 'info');
+      });
+
+      // Sliders: 0-lag live visual sync + throttled BLE on drag, guaranteed final send on release
+      for (let ch = 1; ch <= 4; ch++) {
+        const slider = els.sliders[ch];
+        slider.addEventListener('input', (e) => setServoAngle(ch, e.target.value, { sendNow: false, fromSlider: true }));
+        slider.addEventListener('change', (e) => setServoAngle(ch, e.target.value, { sendNow: true, fromSlider: true }));
+        slider.addEventListener('pointerup', (e) => setServoAngle(ch, e.target.value, { sendNow: true, fromSlider: true }));
+      }
+
+      // Preset Angle Buttons
+      document.querySelectorAll('[data-set-ch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = Number(btn.dataset.setCh);
+          const deg = Number(btn.dataset.deg);
+          setServoAngle(ch, deg, { sendNow: true });
+        });
+      });
+
+      // Fine Nudge Buttons (-5° / +5°)
+      document.querySelectorAll('[data-nudge-ch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const ch = Number(btn.dataset.nudgeCh);
+          const delta = Number(btn.dataset.delta);
+          setServoAngle(ch, Math.round(state.angles[ch]) + delta, { sendNow: true });
+        });
+      });
+
+      // Macros & Controls
+      els.btnWave.addEventListener('click', () => toggleWave());
+      els.btnLook.addEventListener('click', () => toggleLook());
+      els.btnCenter.addEventListener('click', centerAll);
+      els.btnEstop.addEventListener('click', triggerEstop);
+      els.btnResume.addEventListener('click', resumeFromEstop);
+
+      els.chkSmooth.addEventListener('change', (e) => {
+        state.smooth = e.target.checked;
+        if (state.connected || state.demoMode) {
+          sendBleCommand(state.smooth ? 'SMOOTH:1' : 'SMOOTH:0');
+        }
+      });
+
+      // Collapsible BLE Log
+      els.btnToggleLog.addEventListener('click', () => {
+        const hidden = els.logBody.classList.toggle('hidden');
+        els.logChevron.textContent = hidden ? '▼ Show' : '▲ Hide';
+      });
+
+      // ESP32 Code Modal + Clipboard Copy (iframe-safe execCommand)
+      els.btnOpenCode.addEventListener('click', () => els.codeModal.classList.remove('hidden'));
+      els.btnCloseCode.addEventListener('click', () => els.codeModal.classList.add('hidden'));
+      els.codeModal.addEventListener('click', (e) => {
+        if (e.target === els.codeModal) els.codeModal.classList.add('hidden');
+      });
+
+      els.btnCopyCode.addEventListener('click', () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = ESP32_UPPER_SKETCH;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 999999);
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          els.btnCopyCode.textContent = 'Copied!';
+          showToast('ESP32 Upper-Body code copied!', 'success');
+          setTimeout(() => { els.btnCopyCode.textContent = 'Copy ESP32 Code'; }, 2000);
+        } catch (_) {
+          showToast('Select and copy the code manually.', 'warn');
+        }
+      });
+
+      // Desktop Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (!els.codeModal.classList.contains('hidden')) return;
+        if (e.repeat) return;
+        if (e.code === 'Escape') { e.preventDefault(); triggerEstop(); }
+        else if (e.code === 'KeyW') { e.preventDefault(); toggleWave(); }
+        else if (e.code === 'KeyL') { e.preventDefault(); toggleLook(); }
+        else if (e.code === 'KeyC') { e.preventDefault(); centerAll(); }
+      });
+
+      /* =====================================================================
+       * 10. INITIALIZATION & START 60FPS ANIMATION LOOP
+       * ===================================================================== */
+      window.addEventListener('load', () => {
+        updateStatusUI();
+        updateModeChip();
+        updateVisualizer();
+        state.svgDirty = false;
+        state.rafId = requestAnimationFrame(animateLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
+```
